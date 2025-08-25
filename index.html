@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Login com Tela de Carregamento</title>
+<style>
+  :root{
+    --bg1:#0a192f;
+    --bg2:#1f6feb;
+    --accent:#153e75;
+    --card:#ffffff;
+    --muted:#94a3b8;
+    --success:#16a34a;
+    --danger:#ef4444;
+  }
+  *{box-sizing:border-box;font-family:Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg1) 0%, #0f2747 60%);color:#0b1220}
+
+  /* Tela de carregamento */
+  #loader-screen{
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    color:white;
+    z-index:1000;
+    transition:opacity 0.8s ease, visibility 0.8s ease;
+  }
+  .loader-bar{
+    width:300px;
+    height:12px;
+    background:rgba(255,255,255,0.2);
+    border-radius:6px;
+    overflow:hidden;
+    margin-top:10px;
+  }
+  .loader-fill{
+    height:100%;
+    width:0;
+    background:linear-gradient(90deg,var(--bg2),var(--accent));
+    transition:width 0.2s ease;
+  }
+  .percent{
+    margin-top:8px;
+    font-size:14px;
+  }
+
+  /* Tela de login */
+  .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{background:rgba(255,255,255,0.05);backdrop-filter:blur(8px);border-radius:20px;padding:32px;max-width:450px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08)}
+  .brand{text-align:center;margin-bottom:20px}
+  .logo{width:60px;height:60px;margin:0 auto 10px auto;border-radius:12px;background:linear-gradient(135deg,var(--bg2),var(--accent));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 6px 18px rgba(31,111,235,0.4);font-size:22px}
+  h1{margin:0;font-size:26px;color:#e6f6ff;text-align:center}
+  p.lead{text-align:center;margin:6px 0 20px;color:var(--muted);font-size:14px}
+  label{display:block;font-size:13px;color:#cfefff;margin-bottom:6px}
+  input,select{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.08);color:#e6f6ff;font-size:15px;outline:none}
+  select option{color:#000000;}
+  .field{margin-bottom:14px}
+  .btn{width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--bg2),var(--accent));color:white;font-weight:600;cursor:pointer;font-size:15px;transition:background 0.3s}
+  .btn:hover{background:linear-gradient(90deg,var(--accent),var(--bg2))}
+  .strength-wrap{margin-top:8px}
+  .strength-bar{height:8px;border-radius:6px;background:rgba(255,255,255,0.1);overflow:hidden}
+  .strength-fill{height:100%;width:0%;transition:width 220ms ease}
+  .strength-text{font-size:13px;margin-top:8px}
+  .reqs{margin-top:10px;display:grid;gap:6px}
+  .req{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .req.ok{color:var(--success)}
+  .req.bad{color:var(--danger)}
+  .bottom{margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  .small-link{font-size:13px;color:#cfefff;text-decoration:none}
+</style>
+</head>
+<body>
+
+<!-- Tela de carregamento -->
+<div id="loader-screen">
+  <h1>Carregando...</h1>
+  <div class="loader-bar">
+    <div class="loader-fill" id="loader"></div>
+  </div>
+  <div class="percent" id="percent">0%</div>
+</div>
+
+<!-- Tela de login -->
+<div class="center" id="login-screen" style="display:none;">
+  <div class="card">
+    <div class="brand">
+      <div class="logo">A</div>
+      <h1>Login</h1>
+      <p class="lead">Acesse sua conta com segurança</p>
+    </div>
+    <div class="field">
+      <label for="tipo">Tipo de acesso</label>
+      <select id="tipo" name="tipo">
+        <option value="">Selecione...</option>
+        <option value="admin">Administrador</option>
+        <option value="user">Usuário</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input type="email" id="email" name="email" placeholder="seuemail@exemplo.com">
+    </div>
+    <div class="field">
+      <label for="senha">Senha</label>
+      <input type="password" id="senha" name="senha" placeholder="Digite sua senha" oninput="checkPassword()">
+      <div class="strength-wrap">
+        <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+        <div class="strength-text" id="strength-text">Força: Fraca</div>
+      </div>
+      <div class="reqs">
+        <div class="req bad" id="req-length">Mínimo 8 caracteres</div>
+        <div class="req bad" id="req-upper">Letra maiúscula</div>
+        <div class="req bad" id="req-lower">Letra minúscula</div>
+        <div class="req bad" id="req-number">Número</div>
+        <div class="req bad" id="req-special">Caractere especial (!@#$%)</div>
+      </div>
+    </div>
+    <button class="btn">Entrar</button>
+    <div class="bottom">
+      <a href="#" class="small-link">Criar conta</a>
+      <a href="#" class="small-link">Esqueci minha senha</a>
+    </div>
+  </div>
+</div>
+
+<script>
+let progress = 0;
+const loader = document.getElementById('loader');
+const percentText = document.getElementById('percent');
+const loaderScreen = document.getElementById('loader-screen');
+const loginScreen = document.getElementById('login-screen');
+
+const interval = setInterval(() => {
+  progress += 2;
+  loader.style.width = progress + '%';
+  percentText.textContent = progress + '%';
+
+  if (progress >= 100) {
+    clearInterval(interval);
+    loaderScreen.style.opacity = '0';
+    loaderScreen.style.visibility = 'hidden';
+    setTimeout(() => {
+      loaderScreen.style.display = 'none';
+      loginScreen.style.display = 'flex';
+    }, 800);
+  }
+}, 80);
+
+function checkPassword(){
+  const senha = document.getElementById('senha').value;
+  const strengthFill = document.getElementById('strength-fill');
+  const strengthText = document.getElementById('strength-text');
+  let strength = 0;
+
+  const lengthReq = document.getElementById('req-length');
+  const upperReq = document.getElementById('req-upper');
+  const lowerReq = document.getElementById('req-lower');
+  const numberReq = document.getElementById('req-number');
+  const specialReq = document.getElementById('req-special');
+
+  if(senha.length >= 8){ lengthReq.classList.add('ok'); lengthReq.classList.remove('bad'); strength++; } else { lengthReq.classList.add('bad'); lengthReq.classList.remove('ok'); }
+  if(/[A-Z]/.test(senha)){ upperReq.classList.add('ok'); upperReq.classList.remove('bad'); strength++; } else { upperReq.classList.add('bad'); upperReq.classList.remove('ok'); }
+  if(/[a-z]/.test(senha)){ lowerReq.classList.add('ok'); lowerReq.classList.remove('bad'); strength++; } else { lowerReq.classList.add('bad'); lowerReq.classList.remove('ok'); }
+  if(/[0-9]/.test(senha)){ numberReq.classList.add('ok'); numberReq.classList.remove('bad'); strength++; } else { numberReq.classList.add('bad'); numberReq.classList.remove('ok'); }
+  if(/[!@#$%^&*(),.?":{}|<>]/.test(senha)){ specialReq.classList.add('ok'); specialReq.classList.remove('bad'); strength++; } else { specialReq.classList.add('bad'); specialReq.classList.remove('ok'); }
+
+  const strengthPercent = (strength / 5) * 100;
+  strengthFill.style.width = strengthPercent + '%';
+
+  if(strength <= 2){ strengthText.textContent = 'Força: Fraca'; strengthFill.style.background = 'var(--danger)'; }
+  else if(strength === 3 || strength === 4){ strengthText.textContent = 'Força: Média'; strengthFill.style.background = '#eab308'; }
+  else { strengthText.textContent = 'Força: Forte'; strengthFill.style.background = 'var(--success)'; }
+}
+</script>
+</body>
+</html>
